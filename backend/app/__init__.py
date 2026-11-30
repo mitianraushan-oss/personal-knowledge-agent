@@ -1,0 +1,1 @@
+"""Personal knowledge agent backend."""

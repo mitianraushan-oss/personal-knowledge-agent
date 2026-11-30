@@ -1,0 +1,22 @@
+﻿apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: knowledge-backend-config
+  namespace: personal-knowledge-agent
+data:
+  APP_ENV: production
+  LOG_LEVEL: INFO
+  QDRANT_URL: http://qdrant:6333
+  QDRANT_COLLECTION: knowledge_chunks
+  MODEL_PROVIDER: deterministic
+  CORS_ORIGINS: https://knowledge.local
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: knowledge-frontend-config
+  namespace: personal-knowledge-agent
+data:
+  NEXT_PUBLIC_API_URL: https://knowledge.local
+  NEXT_PUBLIC_API_PREFIX: /api/v1
+

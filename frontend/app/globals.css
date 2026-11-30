@@ -1,0 +1,23 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+html { background: #f6f7f2; }
+body { margin: 0; color: #17211b; background: #f6f7f2; font-family: Arial, Helvetica, sans-serif; }
+button, input, textarea, select { font: inherit; }
+button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+  outline: 3px solid rgba(32, 77, 57, .25);
+  outline-offset: 2px;
+}
+@layer components {
+  .card { @apply rounded-2xl border border-ink/10 bg-white shadow-soft; }
+  .input { @apply w-full rounded-xl border border-ink/15 bg-white px-4 py-3 text-sm text-ink placeholder:text-ink/40; }
+  .button-primary { @apply inline-flex items-center justify-center gap-2 rounded-xl bg-ink px-4 py-3 text-sm font-semibold text-white transition hover:bg-forest disabled:cursor-not-allowed disabled:opacity-50; }
+  .button-secondary { @apply inline-flex items-center justify-center gap-2 rounded-xl border border-ink/15 bg-white px-4 py-3 text-sm font-semibold text-ink transition hover:bg-cream disabled:cursor-not-allowed disabled:opacity-50; }
+  .eyebrow { @apply text-xs font-bold uppercase tracking-[0.18em] text-forest/70; }
+  .page-title { @apply text-3xl font-bold tracking-tight text-ink md:text-4xl; }
+}
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: #cbd3c9; border-radius: 999px; }

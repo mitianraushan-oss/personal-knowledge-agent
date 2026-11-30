@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-deployment-assets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Validate Compose
+        run: |
+          cp .env.example .env
+          docker compose config --quiet
+      - name: Validate Kubernetes YAML
+        uses: azure/setup-kubectl@v4
+      - name: Render Kubernetes manifests
+        run: kubectl kustomize k8s >/dev/null
+
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install and test backend when present
+        run: |
+          if [ -f backend/requirements.txt ]; then pip install -r backend/requirements.txt; fi
+          if [ -f backend/pyproject.toml ]; then pip install './backend[dev]'; fi
+          if [ -d backend/tests ]; then python -m pytest backend/tests; else echo "No backend test directory; application tests not run."; fi
+      - name: Build backend image when Dockerfile is present
+        run: |
+          if [ -f backend/Dockerfile ]; then docker build --tag knowledge-backend:ci ./backend; else echo "Backend Dockerfile not present; image build not run."; fi
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install and validate frontend when present
+        working-directory: frontend
+        run: |
+          if [ -f package-lock.json ]; then npm ci; elif [ -f package.json ]; then npm install; else echo "No frontend package manifest; validation not run."; exit 0; fi
+          npm run build
+          npm test
+      - name: Build frontend image when Dockerfile is present
+        run: |
+          if [ -f frontend/Dockerfile ]; then docker build --tag knowledge-frontend:ci ./frontend; else echo "Frontend Dockerfile not present; image build not run."; fi
+

@@ -1,0 +1,42 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: backend-migrations
+  namespace: personal-knowledge-agent
+spec:
+  backoffLimit: 4
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        app: backend-migrations
+    spec:
+      restartPolicy: OnFailure
+      initContainers:
+        - name: wait-for-postgres
+          image: postgres:16-alpine
+          command: ["sh", "-c", "until pg_isready -h postgres -U knowledge -d knowledge; do sleep 2; done"]
+      containers:
+        - name: migrations
+          image: personal-knowledge-agent/backend:1.0.0
+          command: ["python", "-c", "import asyncio; from app.database import init_db; asyncio.run(init_db())"]
+          envFrom:
+            - configMapRef:
+                name: knowledge-backend-config
+            - secretRef:
+                name: knowledge-secrets
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+

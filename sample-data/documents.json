@@ -1,0 +1,39 @@
+[
+  {
+    "id": "runbook-incident-response",
+    "title": "Incident Response Runbook",
+    "source": "internal/runbooks/incident-response.md",
+    "content": "For a user-impacting incident, declare an incident commander, open an incident channel, and capture the first known timestamp. Check recent deployments and dependency health before applying changes. For rollback, use the previous immutable application image, verify database compatibility, and run the health smoke test. After recovery, record impact, mitigation, root cause, and actions with owners and due dates.",
+    "metadata": {
+      "department": "Platform Engineering",
+      "classification": "internal",
+      "updated_at": "2026-11-20T09:30:00Z",
+      "tags": ["operations", "incident-response", "rollback"]
+    }
+  },
+  {
+    "id": "policy-time-off",
+    "title": "Time-off Request Guidelines",
+    "source": "handbook/people/time-off.md",
+    "content": "Submit planned time off in the people system at least two weeks in advance. Coordinate coverage for customer-facing responsibilities and add an out-of-office message. Unplanned absence should be communicated to the employee's manager as soon as practical. Managers approve requests based on staffing needs and applicable local policy.",
+    "metadata": {
+      "department": "People Operations",
+      "classification": "internal",
+      "updated_at": "2026-10-05T14:00:00Z",
+      "tags": ["handbook", "leave", "policy"]
+    }
+  },
+  {
+    "id": "architecture-data-flow",
+    "title": "Knowledge Search Data Flow",
+    "source": "architecture/knowledge-search.md",
+    "content": "During ingestion, the backend normalizes a document, stores its source metadata in PostgreSQL, and writes chunk embeddings to Qdrant. During a query, the backend embeds the question, retrieves the highest-scoring chunks, and composes an answer constrained to retrieved material. Responses expose source identifiers so users can verify claims. Optional Redis caching stores short-lived responses and does not become the system of record.",
+    "metadata": {
+      "department": "Engineering",
+      "classification": "internal",
+      "updated_at": "2026-11-18T11:45:00Z",
+      "tags": ["architecture", "retrieval", "data-flow"]
+    }
+  }
+]
+

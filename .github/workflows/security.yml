@@ -1,0 +1,81 @@
+name: Security
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  dependency-and-secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Scan source and Git history for secrets
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Audit backend Python dependencies when locked
+        run: |
+          if [ -f backend/requirements.txt ]; then
+            python -m pip install --quiet pip-audit
+            python -m pip_audit -r backend/requirements.txt
+          else
+            echo "No backend/requirements.txt; skipped pip audit."
+          fi
+      - name: Audit frontend dependencies when locked
+        run: |
+          if [ -f frontend/package-lock.json ]; then
+            cd frontend
+            npm audit --audit-level=high
+          else
+            echo "No frontend/package-lock.json; skipped npm audit."
+          fi
+
+  container-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build backend image when Dockerfile is present
+        run: |
+          if [ -f backend/Dockerfile ]; then docker build -t knowledge-backend:security ./backend; else echo "Backend Dockerfile absent."; fi
+      - name: Build frontend image when Dockerfile is present
+        run: |
+          if [ -f frontend/Dockerfile ]; then docker build -t knowledge-frontend:security ./frontend; else echo "Frontend Dockerfile absent."; fi
+      - name: Scan built backend image
+        if: ${{ hashFiles('backend/Dockerfile') != '' }}
+        uses: aquasecurity/trivy-action@0.33.1
+        with:
+          image-ref: knowledge-backend:security
+          format: sarif
+          output: trivy-backend.sarif
+          severity: CRITICAL,HIGH
+          exit-code: "1"
+      - name: Scan built frontend image
+        if: ${{ hashFiles('frontend/Dockerfile') != '' }}
+        uses: aquasecurity/trivy-action@0.33.1
+        with:
+          image-ref: knowledge-frontend:security
+          format: sarif
+          output: trivy-frontend.sarif
+          severity: CRITICAL,HIGH
+          exit-code: "1"
+      - name: Upload backend scan
+        if: ${{ always() && hashFiles('backend/Dockerfile') != '' }}
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: trivy-backend.sarif
+      - name: Upload frontend scan
+        if: ${{ always() && hashFiles('frontend/Dockerfile') != '' }}
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: trivy-frontend.sarif
+
