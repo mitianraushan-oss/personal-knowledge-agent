@@ -1,12 +1,22 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useState } from "react";
 import { Check, Eye, EyeOff, KeyRound, Server, ShieldCheck } from "lucide-react";
 import { PageHeader } from "@/components/ui";
 import { api, auth, endpoint } from "@/lib/api";
+import { useBrowserValue } from "@/lib/use-browser-value";
 
 export default function SettingsPage() {
-  const [token, setToken] = useState("");
+  // Edits are kept as drafts on top of the values stored in this browser.
+  const storedToken = useBrowserValue(() => auth.getToken(), "");
+  const storedStreaming = useBrowserValue(() => localStorage.getItem("pka_streaming") !== "false", true);
+  const storedCitations = useBrowserValue(() => localStorage.getItem("pka_citations") !== "false", true);
+  const [draftToken, setToken] = useState<string>();
+  const [draftStreaming, setStreaming] = useState<boolean>();
+  const [draftCitations, setCitations] = useState<boolean>();
+  const token = draftToken ?? storedToken;
+  const streaming = draftStreaming ?? storedStreaming;
+  const citations = draftCitations ?? storedCitations;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [signingIn, setSigningIn] = useState(false);
@@ -14,14 +24,7 @@ export default function SettingsPage() {
   const [saved, setSaved] = useState(false);
   const [health, setHealth] = useState<"idle" | "checking" | "connected" | "failed">("idle");
   const [healthMessage, setHealthMessage] = useState("");
-  const [streaming, setStreaming] = useState(true);
-  const [citations, setCitations] = useState(true);
 
-  useEffect(() => {
-    setToken(auth.getToken());
-    setStreaming(localStorage.getItem("pka_streaming") !== "false");
-    setCitations(localStorage.getItem("pka_citations") !== "false");
-  }, []);
   function save(event: FormEvent) {
     event.preventDefault(); auth.setToken(token.trim());
     localStorage.setItem("pka_streaming", String(streaming));

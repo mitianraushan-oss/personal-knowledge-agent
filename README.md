@@ -1,4 +1,4 @@
-﻿# Personal Knowledge Agent
+# Personal Knowledge Agent
 
 A container-ready knowledge ingestion and retrieval application. The root deployment contract is intentionally backend- and frontend-tooling agnostic: application images expose the backend on port **8000** and the frontend on port **3000**. PostgreSQL is the metadata store and Qdrant is the vector store. Redis and MinIO are opt-in infrastructure for caching and durable object storage.
 
@@ -37,7 +37,7 @@ Once set up (steps below), start and stop everything on Windows with:
 
 The script opens the API and UI in two windows, waits until both respond, and opens the browser.
 
-Requirements: Python 3.11+ and Node.js 20+. Without Docker, the backend uses SQLite and keeps the
+Requirements: Python 3.11+ and Node.js 22+. Without Docker, the backend uses SQLite and keeps the
 vector index in process memory, rebuilding it from stored chunks on every startup.
 
 ```powershell

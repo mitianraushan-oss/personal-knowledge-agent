@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import { ArrowUp, BookOpen, Copy, FileText, LoaderCircle, RotateCcw, Square } from "lucide-react";
 import { CitationBadge, PageHeader } from "@/components/ui";
 import { auth, streamChat } from "@/lib/api";
+import { useBrowserValue } from "@/lib/use-browser-value";
 import type { ChatMessage, Citation } from "@/lib/types";
 
 const suggestions = [
@@ -18,22 +19,17 @@ export default function ChatPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [sessionId, setSessionId] = useState<string>();
-  const [tokenMissing, setTokenMissing] = useState(false);
-  const showCitations = useRef(true);
-  const streamResponses = useRef(true);
+  const tokenMissing = useBrowserValue(() => !auth.getToken(), false);
+  const showCitations = useBrowserValue(() => localStorage.getItem("pka_citations") !== "false", true);
   const endRef = useRef<HTMLDivElement>(null);
-  const abortRef = useRef<AbortController>();
+  const abortRef = useRef<AbortController>(undefined);
 
-  useEffect(() => {
-    setTokenMissing(!auth.getToken());
-    showCitations.current = localStorage.getItem("pka_citations") !== "false";
-    streamResponses.current = localStorage.getItem("pka_streaming") !== "false";
-  }, []);
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, busy]);
 
   async function ask(value = input) {
     const question = value.trim();
     if (!question || busy) return;
+    const streamResponses = localStorage.getItem("pka_streaming") !== "false";
     setError("");
     setInput("");
     const answerId = crypto.randomUUID();
@@ -45,7 +41,7 @@ export default function ChatPage() {
       await streamChat(
         question,
         (text) => {
-          if (streamResponses.current) {
+          if (streamResponses) {
             setMessages((old) => old.map((item) => item.id === answerId ? { ...item, content: item.content + text } : item));
           } else {
             buffered += text;
@@ -53,7 +49,7 @@ export default function ChatPage() {
         },
         (citations: Citation[], newSessionId) => {
           if (newSessionId) setSessionId(newSessionId);
-          setMessages((old) => old.map((item) => item.id === answerId ? { ...item, citations: showCitations.current ? citations : [] } : item));
+          setMessages((old) => old.map((item) => item.id === answerId ? { ...item, citations: showCitations ? citations : [] } : item));
         },
         { signal: abortRef.current.signal, sessionId }
       );
@@ -91,7 +87,7 @@ export default function ChatPage() {
             {message.role === "assistant" && <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-ink text-accent"><BookOpen size={15} /></span>}
             <div className={message.role === "user" ? "max-w-[85%] rounded-2xl rounded-br-sm bg-ink px-5 py-3 text-sm leading-6 text-white" : "max-w-[90%] flex-1"}>
               <p className="whitespace-pre-wrap text-sm leading-7">{message.content}{busy && message.role === "assistant" && message.content === "" && <LoaderCircle className="animate-spin text-forest" size={18} />}</p>
-              {!!message.citations?.length && showCitations.current && <div className="mt-5 border-t border-ink/10 pt-4">
+              {!!message.citations?.length && showCitations && <div className="mt-5 border-t border-ink/10 pt-4">
                 <p className="mb-3 text-xs font-bold uppercase tracking-widest text-ink/40">Sources</p>
                 <div className="grid gap-2">{message.citations.map((citation, index) => <div key={`${citation.id ?? citation.document_id ?? citation.title}-${index}`} className="flex items-start gap-2 rounded-xl bg-cream p-3 text-sm">
                   <CitationBadge index={index + 1} /><span><strong className="block text-xs">{citation.title}</strong>{(citation.snippet ?? citation.excerpt) && <span className="mt-1 block line-clamp-2 text-xs text-ink/50">{citation.snippet ?? citation.excerpt}</span>}</span>

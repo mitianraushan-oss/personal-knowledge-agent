@@ -52,7 +52,7 @@ jobs:
           if [ -f frontend/Dockerfile ]; then docker build -t knowledge-frontend:security ./frontend; else echo "Frontend Dockerfile absent."; fi
       - name: Scan built backend image
         if: ${{ hashFiles('backend/Dockerfile') != '' }}
-        uses: aquasecurity/trivy-action@0.33.1
+        uses: aquasecurity/trivy-action@v0.33.1
         with:
           image-ref: knowledge-backend:security
           format: sarif
@@ -61,7 +61,7 @@ jobs:
           exit-code: "1"
       - name: Scan built frontend image
         if: ${{ hashFiles('frontend/Dockerfile') != '' }}
-        uses: aquasecurity/trivy-action@0.33.1
+        uses: aquasecurity/trivy-action@v0.33.1
         with:
           image-ref: knowledge-frontend:security
           format: sarif

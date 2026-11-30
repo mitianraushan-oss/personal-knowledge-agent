@@ -4,33 +4,34 @@ import { FormEvent, useEffect, useState } from "react";
 import { FileText, Search, SlidersHorizontal } from "lucide-react";
 import { EmptyState, ErrorState, Loading, PageHeader } from "@/components/ui";
 import { api, getList } from "@/lib/api";
+import { useBrowserValue } from "@/lib/use-browser-value";
 import type { SearchResult } from "@/lib/types";
 
-export default function SearchPage() {
-  const [query, setQuery] = useState("");
-  const [submitted, setSubmitted] = useState("");
-  const [limit, setLimit] = useState(10);
-  const [results, setResults] = useState<SearchResult[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+type SearchOutcome = { key: string; results: SearchResult[]; error: string };
 
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const initial = params.get("q") ?? "";
-    if (initial) { setQuery(initial); setSubmitted(initial); }
-  }, []);
+export default function SearchPage() {
+  const initialQuery = useBrowserValue(() => new URLSearchParams(window.location.search).get("q") ?? "", "");
+  const [draftQuery, setQuery] = useState<string>();
+  const [submittedQuery, setSubmitted] = useState<string>();
+  const query = draftQuery ?? initialQuery;
+  const submitted = submittedQuery ?? initialQuery;
+  const [limit, setLimit] = useState(10);
+  const [outcome, setOutcome] = useState<SearchOutcome>();
+  const key = `${limit}:${submitted}`;
+  const loading = !!submitted && outcome?.key !== key;
+  const results = outcome?.key === key ? outcome.results : [];
+  const error = outcome?.key === key ? outcome.error : "";
+
   useEffect(() => {
     if (!submitted) return;
     const controller = new AbortController();
-    setLoading(true); setError("");
     api<SearchResult[] | { results: SearchResult[] }>("/search", {
       method: "POST",
       signal: controller.signal,
       body: JSON.stringify({ query: submitted, limit, hybrid: true })
     })
-      .then((data) => setResults(getList(data)))
-      .catch((cause) => { if (cause.name !== "AbortError") setError(cause.message); })
-      .finally(() => setLoading(false));
+      .then((data) => setOutcome({ key: `${limit}:${submitted}`, results: getList(data), error: "" }))
+      .catch((cause) => { if (cause.name !== "AbortError") setOutcome({ key: `${limit}:${submitted}`, results: [], error: cause.message }); });
     return () => controller.abort();
   }, [submitted, limit]);
   function submit(event: FormEvent) { event.preventDefault(); setSubmitted(query.trim()); window.history.replaceState(null, "", `?q=${encodeURIComponent(query.trim())}`); }
